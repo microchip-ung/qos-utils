@@ -19,8 +19,8 @@ struct command
 
 static void command_help(const struct command *cmd);
 
-static struct nla_policy mchp_frer_genl_policy[MCHP_FRER_ATTR_END] = {
-	[MCHP_FRER_ATTR_NONE] = { .type = NLA_UNSPEC },
+static struct nla_policy mchp_frer_genl_policy[MCHP_GENL_ATTR_END] = {
+	[MCHP_GENL_ATTR_NONE] = { .type = NLA_UNSPEC },
 	[MCHP_FRER_ATTR_ID] = { .type = NLA_U32 },
 	[MCHP_FRER_ATTR_DEV1] = { .type = NLA_U32 },
 	[MCHP_FRER_ATTR_DEV2] = { .type = NLA_U32 },
@@ -39,7 +39,7 @@ static int mchp_frer_genl_cs_cfg_set(u32 cs_id,
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 				MCHP_FRER_GENL_CS_CFG_SET, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -68,10 +68,10 @@ nla_put_failure:
 static int mchp_frer_genl_cs_cfg_get_cb(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *hdr = nlmsg_data(nlmsg_hdr(msg));
-	struct nlattr *attrs[MCHP_FRER_ATTR_END];
+	struct nlattr *attrs[MCHP_GENL_ATTR_END];
 	struct mchp_frer_stream_cfg *cfg = arg;
 
-	if (nla_parse(attrs, MCHP_FRER_ATTR_MAX, genlmsg_attrdata(hdr, 0),
+	if (nla_parse(attrs, MCHP_GENL_ATTR_MAX, genlmsg_attrdata(hdr, 0),
 		      genlmsg_attrlen(hdr, 0), mchp_frer_genl_policy)) {
 		printf("nla_parse() failed\n");
 		return NL_STOP;
@@ -97,7 +97,7 @@ static int mchp_frer_genl_cs_cfg_get(u32 cs_id,
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 			     MCHP_FRER_GENL_CS_CFG_GET, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -132,10 +132,10 @@ nla_put_failure:
 static int mchp_frer_genl_cs_cnt_get_cb(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *hdr = nlmsg_data(nlmsg_hdr(msg));
-	struct nlattr *attrs[MCHP_FRER_ATTR_END];
+	struct nlattr *attrs[MCHP_GENL_ATTR_END];
 	struct mchp_frer_cnt *cnt = arg;
 
-	if (nla_parse(attrs, MCHP_FRER_ATTR_MAX, genlmsg_attrdata(hdr, 0),
+	if (nla_parse(attrs, MCHP_GENL_ATTR_MAX, genlmsg_attrdata(hdr, 0),
 		      genlmsg_attrlen(hdr, 0), mchp_frer_genl_policy)) {
 		printf("nla_parse() failed\n");
 		return NL_STOP;
@@ -160,7 +160,7 @@ static int mchp_frer_genl_cs_cnt_get(u32 cs_id, struct mchp_frer_cnt *cnt)
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 			     MCHP_FRER_GENL_CS_CNT_GET, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -199,7 +199,7 @@ static int mchp_frer_genl_cs_cnt_clr(u32 cs_id)
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 			     MCHP_FRER_GENL_CS_CNT_CLR, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -335,10 +335,10 @@ static int cmd_cs(const struct command *cmd, int argc, char *const *argv)
 static int mchp_frer_genl_ms_alloc_cb(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *hdr = nlmsg_data(nlmsg_hdr(msg));
-	struct nlattr *attrs[MCHP_FRER_ATTR_END];
+	struct nlattr *attrs[MCHP_GENL_ATTR_END];
 	u32 *id = arg;
 
-	if (nla_parse(attrs, MCHP_FRER_ATTR_MAX, genlmsg_attrdata(hdr, 0),
+	if (nla_parse(attrs, MCHP_GENL_ATTR_MAX, genlmsg_attrdata(hdr, 0),
 		      genlmsg_attrlen(hdr, 0), mchp_frer_genl_policy)) {
 		printf("nla_parse() failed\n");
 		return NL_STOP;
@@ -362,7 +362,7 @@ static int mchp_frer_genl_ms_alloc(u32 ifindex1, u32 ifindex2, u32 *ms_id)
 	int rc = 0;
 	u32 tmp;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 			     MCHP_FRER_GENL_MS_ALLOC, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -460,7 +460,7 @@ static int mchp_frer_genl_ms_free(u32 ms_id)
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 				MCHP_FRER_GENL_MS_FREE, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -530,7 +530,7 @@ static int mchp_frer_genl_iflowa_alloc(u32 *isdx)
 	int rc = 0;
 	u32 tmp;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 			     MCHP_FRER_GENL_ISDX_ALLOC, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -606,7 +606,7 @@ static int mchp_frer_genl_iflowf_free(u32 isdx)
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 			     MCHP_FRER_GENL_ISDX_FREE, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -677,7 +677,7 @@ static int mchp_frer_genl_ms_cfg_set(u32 ifindex, u32 ms_id,
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 				MCHP_FRER_GENL_MS_CFG_SET, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -707,10 +707,10 @@ nla_put_failure:
 static int mchp_frer_genl_ms_cfg_get_cb(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *hdr = nlmsg_data(nlmsg_hdr(msg));
-	struct nlattr *attrs[MCHP_FRER_ATTR_END];
+	struct nlattr *attrs[MCHP_GENL_ATTR_END];
 	struct mchp_frer_stream_cfg *cfg = arg;
 
-	if (nla_parse(attrs, MCHP_FRER_ATTR_MAX, genlmsg_attrdata(hdr, 0),
+	if (nla_parse(attrs, MCHP_GENL_ATTR_MAX, genlmsg_attrdata(hdr, 0),
 		      genlmsg_attrlen(hdr, 0), mchp_frer_genl_policy)) {
 		printf("nla_parse() failed\n");
 		return NL_STOP;
@@ -736,7 +736,7 @@ static int mchp_frer_genl_ms_cfg_get(u32 ifindex, u32 ms_id,
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 				MCHP_FRER_GENL_MS_CFG_GET, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -772,10 +772,10 @@ nla_put_failure:
 static int mchp_frer_genl_ms_cnt_get_cb(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *hdr = nlmsg_data(nlmsg_hdr(msg));
-	struct nlattr *attrs[MCHP_FRER_ATTR_END];
+	struct nlattr *attrs[MCHP_GENL_ATTR_END];
 	struct mchp_frer_cnt *cnt = arg;
 
-	if (nla_parse(attrs, MCHP_FRER_ATTR_MAX, genlmsg_attrdata(hdr, 0),
+	if (nla_parse(attrs, MCHP_GENL_ATTR_MAX, genlmsg_attrdata(hdr, 0),
 		      genlmsg_attrlen(hdr, 0), mchp_frer_genl_policy)) {
 		printf("nla_parse() failed\n");
 		return NL_STOP;
@@ -800,7 +800,7 @@ static int mchp_frer_genl_ms_cnt_get(u32 ifindex, u32 ms_id, struct mchp_frer_cn
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 				MCHP_FRER_GENL_MS_CNT_GET, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -840,7 +840,7 @@ static int mchp_frer_genl_ms_cnt_clr(u32 ifindex, u32 ms_id)
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 				MCHP_FRER_GENL_MS_CNT_CLR, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -1006,7 +1006,7 @@ static int mchp_frer_genl_iflow_cfg_set(u32 id,
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 				MCHP_FRER_GENL_IFLOW_CFG_SET, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -1037,10 +1037,10 @@ nla_put_failure:
 static int mchp_frer_genl_iflow_cfg_get_cb(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *hdr = nlmsg_data(nlmsg_hdr(msg));
-	struct nlattr *attrs[MCHP_FRER_ATTR_END];
+	struct nlattr *attrs[MCHP_GENL_ATTR_END];
 	struct mchp_iflow_cmb_cfg *cfg = arg;
 
-	if (nla_parse(attrs, MCHP_FRER_ATTR_MAX, genlmsg_attrdata(hdr, 0),
+	if (nla_parse(attrs, MCHP_GENL_ATTR_MAX, genlmsg_attrdata(hdr, 0),
 		      genlmsg_attrlen(hdr, 0), mchp_frer_genl_policy)) {
 		printf("nla_parse() failed\n");
 		return NL_STOP;
@@ -1078,7 +1078,7 @@ static int mchp_frer_genl_iflow_cfg_get(u32 id,
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 				MCHP_FRER_GENL_IFLOW_CFG_GET, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -1224,7 +1224,7 @@ static int mchp_frer_genl_vlan_cfg_set(u32 vid,
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 				MCHP_FRER_GENL_VLAN_CFG_SET, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -1253,10 +1253,10 @@ nla_put_failure:
 static int mchp_frer_genl_vlan_cfg_get_cb(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *hdr = nlmsg_data(nlmsg_hdr(msg));
-	struct nlattr *attrs[MCHP_FRER_ATTR_END];
+	struct nlattr *attrs[MCHP_GENL_ATTR_END];
 	struct mchp_frer_vlan_cfg *cfg = arg;
 
-	if (nla_parse(attrs, MCHP_FRER_ATTR_MAX, genlmsg_attrdata(hdr, 0),
+	if (nla_parse(attrs, MCHP_GENL_ATTR_MAX, genlmsg_attrdata(hdr, 0),
 		      genlmsg_attrlen(hdr, 0), mchp_frer_genl_policy)) {
 		printf("nla_parse() failed\n");
 		return NL_STOP;
@@ -1282,7 +1282,7 @@ static int mchp_frer_genl_vlan_cfg_get(u32 vid,
 	struct nl_msg *msg;
 	int rc = 0;
 
-	rc = mchp_genl_start(MCHP_FRER_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 				MCHP_FRER_GENL_VLAN_CFG_GET, 1, &sk, &msg);
 	if (rc < 0)
 		return rc;
@@ -1399,8 +1399,11 @@ static void command_help_all(void)
 
 static void help(void)
 {
-	printf("Usage: frer cs|msa|msf|ms|iflow|vlan|iflowa|iflowf [options]\n");
+	printf("Usage: frer [-p <platform>] cs|msa|msf|ms|iflow|vlan|iflowa|iflowf [options]\n");
+	printf("       frer platforms\n");
+	printf("       frer set-default <platform>\n");
 	printf("options:\n");
+	printf(" -p, --platform <name>     Target chip name (see `frer platforms`)\n");
 	printf(" --help                    Show this help text\n");
 	printf("commands:\n");
 	command_help_all();
@@ -1438,6 +1441,7 @@ static const struct command *command_lookup_and_validate(int argc,
 int main(int argc, char *argv[])
 {
 	const struct command *cmd;
+	int rc;
 
 	mchp_version_check(argc, argv, "frer");
 
@@ -1445,10 +1449,9 @@ int main(int argc, char *argv[])
 	argv++;
 	argc--;
 
-	if (!argc || (strcmp(argv[0], "--help") == 0)) {
-		help();
-		return 1;
-	}
+	rc = mchp_handle_platform(&argc, &argv, help);
+	if (rc >= 0)
+		return rc;
 
 	cmd = command_lookup_and_validate(argc, argv, 0);
 	if (!cmd)

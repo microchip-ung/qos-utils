@@ -31,4 +31,12 @@ int mchp_genl_start(const char *family_name, uint8_t cmd,
 
 void mchp_version_check(int argc, char *argv[], const char *prog);
 
+void mchp_platform_set(const char *platform);
+const char *mchp_platform_get(void);
+int mchp_platform_put(struct nl_msg *msg);
+void mchp_parse_platform_arg(int *argc, char ***argv);
+int mchp_list_platforms(const char *family_name);
+int mchp_set_default_platform(const char *family_name, const char *platform);
+int mchp_handle_platform(int *argc, char ***argv, void (*help)(void));
+
 #endif /* _COMMON_H_ */

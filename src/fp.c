@@ -7,8 +7,8 @@
 #include <getopt.h>
 #include <net/if.h>
 
-static struct nla_policy mchp_qos_fp_port_genl_policy[MCHP_QOS_FP_PORT_ATTR_END] = {
-	[MCHP_QOS_FP_PORT_ATTR_NONE] = { .type = NLA_UNSPEC },
+static struct nla_policy mchp_qos_fp_port_genl_policy[MCHP_GENL_ATTR_END] = {
+	[MCHP_GENL_ATTR_NONE] = { .type = NLA_UNSPEC },
 	[MCHP_QOS_FP_PORT_ATTR_CONF] = { .type = NLA_BINARY },
 	[MCHP_QOS_FP_PORT_ATTR_STATUS] = { .type = NLA_BINARY },
 	[MCHP_QOS_FP_PORT_ATTR_IDX] = { .type = NLA_U32 },
@@ -48,9 +48,9 @@ static int mchp_qos_fp_port_read_conf(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *hdr = nlmsg_data(nlmsg_hdr(msg));
 	struct mchp_qos_fp_port_conf *conf = arg;
-	struct nlattr *attrs[MCHP_QOS_FP_PORT_ATTR_END];
+	struct nlattr *attrs[MCHP_GENL_ATTR_END];
 
-	if (nla_parse(attrs, MCHP_QOS_FP_PORT_ATTR_MAX, genlmsg_attrdata(hdr, 0),
+	if (nla_parse(attrs, MCHP_GENL_ATTR_MAX, genlmsg_attrdata(hdr, 0),
 		      genlmsg_attrlen(hdr, 0), mchp_qos_fp_port_genl_policy)) {
 		printf("nla_parse() failed\n");
 		return NL_STOP;
@@ -71,9 +71,9 @@ static int mchp_qos_fp_port_read_status(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *hdr = nlmsg_data(nlmsg_hdr(msg));
 	struct mchp_qos_fp_port_status *status = arg;
-	struct nlattr *attrs[MCHP_QOS_FP_PORT_ATTR_END];
+	struct nlattr *attrs[MCHP_GENL_ATTR_END];
 
-	if (nla_parse(attrs, MCHP_QOS_FP_PORT_ATTR_MAX, genlmsg_attrdata(hdr, 0),
+	if (nla_parse(attrs, MCHP_GENL_ATTR_MAX, genlmsg_attrdata(hdr, 0),
 		      genlmsg_attrlen(hdr, 0), mchp_qos_fp_port_genl_policy)) {
 		printf("nla_parse() failed\n");
 		return NL_STOP;
@@ -92,7 +92,11 @@ static int mchp_qos_fp_port_read_status(struct nl_msg *msg, void *arg)
 
 void mchp_help(void)
 {
-	printf("options:\n"
+	printf("Usage: fp [-p <platform>] [options]\n"
+		"       fp platforms\n"
+		"       fp set-default <platform>\n"
+		"options:\n"
+		"-p, --platform <name>:    Target chip name (see `fp platforms`)\n"
 		"--dev:                    dev name\n"
 		"--admin_status:           admin status\n"
 		"--enable_tx:              enable tx\n"
@@ -109,7 +113,7 @@ void mchp_conf_set(uint32_t index, struct mchp_qos_fp_port_conf *config)
 	struct nl_msg *msg;
 	int rc;
 
-	rc = mchp_genl_start(MCHP_FP_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 			     MCHP_QOS_FP_PORT_GENL_CONF_SET, 1, &sk, &msg);
 	if (rc < 0)
 		return;
@@ -141,7 +145,7 @@ void mchp_conf_get(uint32_t index, struct mchp_qos_fp_port_conf *config)
 	struct nl_msg *msg;
 	int rc;
 
-	rc = mchp_genl_start(MCHP_FP_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 			     MCHP_QOS_FP_PORT_GENL_CONF_GET, 1, &sk, &msg);
 	if (rc < 0)
 		return;
@@ -180,7 +184,7 @@ void mchp_status_get(uint32_t index)
 	memset(&status, 0x0, sizeof(status));
 	memset(ifname, 0, IF_NAMESIZE);
 
-	rc = mchp_genl_start(MCHP_FP_NETLINK,
+	rc = mchp_genl_start(MCHP_QOS_NETLINK,
 			     MCHP_QOS_FP_PORT_GENL_STATUS_GET, 1, &sk, &msg);
 	if (rc < 0)
 		return;
@@ -228,6 +232,22 @@ int main(int argc, char *argv[])
 
 	memset(&config, 0, sizeof(config));
 
+	{
+		char **a = argv + 1;
+		int n = argc - 1;
+
+		rc = mchp_handle_platform(&n, &a, mchp_help);
+		if (rc >= 0)
+			return rc;
+
+		/* getopt_long needs argv[0] to stay the program name, so
+		 * fold the remaining args back down into argv[1..].
+		 */
+		argc = n + 1;
+		for (int i = 1; i < argc; i++)
+			argv[i] = a[i - 1];
+	}
+
 	while ((ch = getopt_long(argc, argv, "a:b:c:d:e:f:gh", long_options, NULL)) != -1) {
 		switch (ch) {
 		case 'a':
@@ -262,6 +282,7 @@ int main(int argc, char *argv[])
 	while ((ch = getopt_long(argc, argv, "a:b:c:d:e:f:gh", long_options, NULL)) != -1) {
 		switch (ch) {
 		case 'b':
+			/* TODO: this only works with hexadecimal.. --admin_status 4 does not set admin_status but prints config...*/
 			sscanf(optarg, "0x%hhx", &config.admin_status);
 			break;
 		case 'c':

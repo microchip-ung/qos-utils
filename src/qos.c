@@ -19,8 +19,8 @@ struct command
 
 static void command_help(const struct command *cmd);
 
-static struct nla_policy mchp_qos_genl_policy[MCHP_QOS_ATTR_END] = {
-	[MCHP_QOS_ATTR_NONE] = { .type = NLA_UNSPEC },
+static struct nla_policy mchp_qos_genl_policy[MCHP_GENL_ATTR_END] = {
+	[MCHP_GENL_ATTR_NONE] = { .type = NLA_UNSPEC },
 	[MCHP_QOS_ATTR_DEV] = { .type = NLA_U32 },
 	[MCHP_QOS_ATTR_PORT_CFG] = { .type = NLA_BINARY },
 	[MCHP_QOS_ATTR_DSCP] = { .type = NLA_U32 },
@@ -121,10 +121,10 @@ nla_put_failure:
 static int mchp_qos_genl_port_cfg_get_cb(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *hdr = nlmsg_data(nlmsg_hdr(msg));
-	struct nlattr *attrs[MCHP_QOS_ATTR_END];
+	struct nlattr *attrs[MCHP_GENL_ATTR_END];
 	struct mchp_qos_port_conf *cfg = arg;
 
-	if (nla_parse(attrs, MCHP_QOS_ATTR_MAX, genlmsg_attrdata(hdr, 0),
+	if (nla_parse(attrs, MCHP_GENL_ATTR_MAX, genlmsg_attrdata(hdr, 0),
 		      genlmsg_attrlen(hdr, 0), mchp_qos_genl_policy)) {
 		printf("nla_parse() failed\n");
 		return NL_STOP;
@@ -219,10 +219,10 @@ nla_put_failure:
 static int mchp_qos_genl_dscp_prio_dpl_get_cb(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *hdr = nlmsg_data(nlmsg_hdr(msg));
-	struct nlattr *attrs[MCHP_QOS_ATTR_END];
+	struct nlattr *attrs[MCHP_GENL_ATTR_END];
 	struct mchp_qos_dscp_prio_dpl *cfg = arg;
 
-	if (nla_parse(attrs, MCHP_QOS_ATTR_MAX, genlmsg_attrdata(hdr, 0),
+	if (nla_parse(attrs, MCHP_GENL_ATTR_MAX, genlmsg_attrdata(hdr, 0),
 		      genlmsg_attrlen(hdr, 0), mchp_qos_genl_policy)) {
 		printf("nla_parse() failed\n");
 		return NL_STOP;
@@ -788,8 +788,11 @@ static void command_help_all(void)
 
 static void help(void)
 {
-	printf("Usage: qos i_tag_map|i_dscp_map|i_def|i_mode|e_tag_map|e_def|e_mode [options]\n");
+	printf("Usage: qos [-p <platform>] i_tag_map|i_dscp_map|i_def|i_mode|e_tag_map|e_def|e_mode [options]\n");
+	printf("       qos platforms\n");
+	printf("       qos set-default <platform>\n");
 	printf("options:\n");
+	printf(" -p, --platform <name>     Target chip name (see `qos platforms`)\n");
 	printf(" --help                    Show this help text\n");
 	printf("commands:\n");
 	command_help_all();
@@ -827,6 +830,7 @@ static const struct command *command_lookup_and_validate(int argc,
 int main(int argc, char *argv[])
 {
 	const struct command *cmd;
+	int rc;
 
 	mchp_version_check(argc, argv, "qos");
 
@@ -834,10 +838,9 @@ int main(int argc, char *argv[])
 	argv++;
 	argc--;
 
-	if (!argc || (strcmp(argv[0], "--help") == 0)) {
-		help();
-		return 1;
-	}
+	rc = mchp_handle_platform(&argc, &argv, help);
+	if (rc >= 0)
+		return rc;
 
 	cmd = command_lookup_and_validate(argc, argv, 0);
 	if (!cmd)
