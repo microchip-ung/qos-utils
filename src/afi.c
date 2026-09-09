@@ -70,34 +70,40 @@ struct nl_ctx {
 	int family;
 };
 
+struct afi_talk_res {
+	int err;
+	bool done;
+};
+
 static int cb_finish(struct nl_msg *msg, void *arg)
 {
-	int *pending = arg;
+	struct afi_talk_res *res = arg;
 
-	*pending = 0;
+	res->done = true;
 	return NL_STOP;
 }
 
 static int cb_ack(struct nl_msg *msg, void *arg)
 {
-	int *pending = arg;
+	struct afi_talk_res *res = arg;
 
-	*pending = 0;
+	res->done = true;
 	return NL_STOP;
 }
 
 static int cb_error(struct sockaddr_nl *nla, struct nlmsgerr *err, void *arg)
 {
-	int *pending = arg;
+	struct afi_talk_res *res = arg;
 
-	*pending = err->error;
+	res->done = true;
+	res->err = err->error > 0 ? -err->error : err->error;
 	return NL_STOP;
 }
 
-static int afi_talk(struct nl_ctx *ctx, struct nl_msg *msg,
+static int afi_talk(struct nl_ctx *ctx, struct nl_msg *msg, const char *what,
 		    nl_recvmsg_msg_cb_t valid_cb, void *valid_arg)
 {
-	int pending = 1;
+	struct afi_talk_res res = {};
 	struct nl_cb *cb;
 	int rc;
 
@@ -109,27 +115,28 @@ static int afi_talk(struct nl_ctx *ctx, struct nl_msg *msg,
 
 	if (valid_cb)
 		nl_cb_set(cb, NL_CB_VALID, NL_CB_CUSTOM, valid_cb, valid_arg);
-	nl_cb_set(cb, NL_CB_FINISH, NL_CB_CUSTOM, cb_finish, &pending);
-	nl_cb_set(cb, NL_CB_ACK, NL_CB_CUSTOM, cb_ack, &pending);
-	nl_cb_err(cb, NL_CB_CUSTOM, cb_error, &pending);
+	nl_cb_set(cb, NL_CB_FINISH, NL_CB_CUSTOM, cb_finish, &res);
+	nl_cb_set(cb, NL_CB_ACK, NL_CB_CUSTOM, cb_ack, &res);
+	nl_cb_err(cb, NL_CB_CUSTOM, cb_error, &res);
 
 	rc = nl_send_auto(ctx->sk, msg);
 	nlmsg_free(msg);
-	if (rc < 0) {
-		nl_cb_put(cb);
-		return rc;
-	}
+	if (rc < 0)
+		goto nlerr;
 
-	while (pending == 1) {
+	while (!res.done) {
 		rc = nl_recvmsgs(ctx->sk, cb);
-		if (rc < 0 && pending == 1) {
-			pending = rc;
-			break;
-		}
+		if (rc < 0 && !res.done)
+			goto nlerr;
 	}
 
 	nl_cb_put(cb);
-	return pending;
+	return res.err;
+
+nlerr:
+	nl_cb_put(cb);
+	fprintf(stderr, "%s: netlink error: %s\n", what, nl_geterror(-rc));
+	return -EIO;
 }
 
 static void afi_perror(const char *what, int ret)
@@ -450,7 +457,7 @@ static int cmd_start(struct nl_ctx *ctx, const struct start_args *a)
 		return -1;
 	}
 
-	rc = afi_talk(ctx, msg, start_cb, &reply);
+	rc = afi_talk(ctx, msg, "start", start_cb, &reply);
 	if (rc) {
 		afi_perror("start", rc);
 		return -1;
@@ -491,7 +498,7 @@ static int stop_one(struct nl_ctx *ctx, uint32_t ifindex, const char *ifname,
 		return -1;
 	}
 
-	rc = afi_talk(ctx, msg, NULL, NULL);
+	rc = afi_talk(ctx, msg, "stop", NULL, NULL);
 	if (rc) {
 		afi_perror("stop", rc);
 		return -1;
@@ -522,7 +529,7 @@ static int cmd_stop(struct nl_ctx *ctx, const char *ifname, long long id)
 	if (!msg)
 		return -1;
 
-	rc = afi_talk(ctx, msg, collect_cb, &list);
+	rc = afi_talk(ctx, msg, "list", collect_cb, &list);
 	if (rc) {
 		afi_perror("list", rc);
 		free(list.ids);
@@ -565,7 +572,7 @@ static int cmd_get(struct nl_ctx *ctx, const char *ifname, uint32_t id)
 		return -1;
 	}
 
-	rc = afi_talk(ctx, msg, flow_cb, NULL);
+	rc = afi_talk(ctx, msg, "get", flow_cb, NULL);
 	if (rc) {
 		afi_perror("get", rc);
 		return -1;
@@ -584,7 +591,7 @@ static int cmd_list(struct nl_ctx *ctx)
 	if (!msg)
 		return -1;
 
-	rc = afi_talk(ctx, msg, flow_cb, &count);
+	rc = afi_talk(ctx, msg, "list", flow_cb, &count);
 	if (rc) {
 		afi_perror("list", rc);
 		return -1;
@@ -645,7 +652,7 @@ static int cmd_wait_done(struct nl_ctx *ctx, const char *ifname, uint32_t id,
 			return -1;
 		}
 
-		rc = afi_talk(ctx, msg, seq_cb, &reply);
+		rc = afi_talk(ctx, msg, "wait-done", seq_cb, &reply);
 		if (rc == -ENOENT) {
 			cnt = -1;
 		} else if (rc) {
