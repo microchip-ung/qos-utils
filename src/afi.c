@@ -16,7 +16,11 @@
 #include <string.h>
 #include <time.h>
 
+#include <linux/netlink.h>
+#include <sys/socket.h>
+
 #include <netlink/netlink.h>
+#include <netlink/attr.h>
 #include <netlink/genl/genl.h>
 #include <netlink/genl/ctrl.h>
 
@@ -73,7 +77,48 @@ struct nl_ctx {
 struct afi_talk_res {
 	int err;
 	bool done;
+	char extack[160];
 };
+
+static void afi_grab_extack(struct nlmsghdr *nlh, struct afi_talk_res *res)
+{
+	struct nlattr *tb[NLMSGERR_ATTR_MAX + 1];
+	struct nlmsgerr *e = nlmsg_data(nlh);
+	struct nlattr *attrs;
+	int alen, hlen;
+
+	if (!(nlh->nlmsg_flags & NLM_F_ACK_TLVS))
+		return;
+
+	hlen = sizeof(int) + NLMSG_HDRLEN;
+	if (!(nlh->nlmsg_flags & NLM_F_CAPPED)) {
+		if (e->msg.nlmsg_len < NLMSG_HDRLEN)
+			return;
+		hlen += e->msg.nlmsg_len - NLMSG_HDRLEN;
+	}
+
+	attrs = (struct nlattr *)((char *)e + hlen);
+	alen = (int)nlh->nlmsg_len - NLMSG_HDRLEN - hlen;
+	if (alen <= 0)
+		return;
+
+	if (nla_parse(tb, NLMSGERR_ATTR_MAX, attrs, alen, NULL) < 0)
+		return;
+
+	if (tb[NLMSGERR_ATTR_MSG])
+		snprintf(res->extack, sizeof(res->extack), "%s",
+			 nla_get_string(tb[NLMSGERR_ATTR_MSG]));
+}
+
+static int cb_msg_in(struct nl_msg *msg, void *arg)
+{
+	struct nlmsghdr *nlh = nlmsg_hdr(msg);
+
+	if (nlh->nlmsg_type == NLMSG_ERROR)
+		afi_grab_extack(nlh, arg);
+
+	return NL_OK;
+}
 
 static int cb_finish(struct nl_msg *msg, void *arg)
 {
@@ -115,6 +160,7 @@ static int afi_talk(struct nl_ctx *ctx, struct nl_msg *msg, const char *what,
 
 	if (valid_cb)
 		nl_cb_set(cb, NL_CB_VALID, NL_CB_CUSTOM, valid_cb, valid_arg);
+	nl_cb_set(cb, NL_CB_MSG_IN, NL_CB_CUSTOM, cb_msg_in, &res);
 	nl_cb_set(cb, NL_CB_FINISH, NL_CB_CUSTOM, cb_finish, &res);
 	nl_cb_set(cb, NL_CB_ACK, NL_CB_CUSTOM, cb_ack, &res);
 	nl_cb_err(cb, NL_CB_CUSTOM, cb_error, &res);
@@ -131,6 +177,8 @@ static int afi_talk(struct nl_ctx *ctx, struct nl_msg *msg, const char *what,
 	}
 
 	nl_cb_put(cb);
+	if (res.err && res.extack[0])
+		fprintf(stderr, "%s: %s\n", what, res.extack);
 	return res.err;
 
 nlerr:
@@ -176,6 +224,12 @@ static int afi_connect(struct nl_ctx *ctx)
 		fprintf(stderr, "error: genl_connect: %s\n", nl_geterror(rc));
 		return rc;
 	}
+
+	rc = 1;
+	setsockopt(nl_socket_get_fd(ctx->sk), SOL_NETLINK, NETLINK_EXT_ACK,
+		   &rc, sizeof(rc));
+	setsockopt(nl_socket_get_fd(ctx->sk), SOL_NETLINK, NETLINK_CAP_ACK,
+		   &rc, sizeof(rc));
 
 	rc = genl_ctrl_resolve(ctx->sk, AFI_NETLINK_NAME);
 	if (rc < 0) {
