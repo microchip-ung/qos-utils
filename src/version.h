@@ -1,5 +1,5 @@
 /*
- * License: Dual MIT/GPL
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 Microchip Technology Inc. and its subsidiaries.
  */
 

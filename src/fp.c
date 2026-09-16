@@ -1,6 +1,6 @@
 /*
- * License: Dual MIT/GPL
- * Copyright (c) 2020 Microsemi Corporation
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2020 Microchip Technology Inc. and its subsidiaries.
  */
 
 #include "common.h"
