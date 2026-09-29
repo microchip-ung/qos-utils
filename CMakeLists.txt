@@ -45,3 +45,6 @@ add_executable(afi src/afi.c ${version_file})
 target_link_libraries(afi ${LIBNL_LIBRARIES})
 install(TARGETS afi DESTINATION bin)
 
+add_executable(napi-cfg src/napi-cfg.c ${version_file})
+target_link_libraries(napi-cfg ${LIBNL_LIBRARIES})
+install(TARGETS napi-cfg DESTINATION bin)
