@@ -23,6 +23,7 @@
 #include "version.h"
 
 #define NAPI_CFG_CONF "/etc/napi-cfg.conf"
+#define NAPI_MAX_KV_PAIRS 8
 
 enum {
 	CMD_QUEUE_GET = 10,
@@ -175,8 +176,8 @@ static void fill_napi_id(struct nl_msg *msg, void *arg)
 struct napi_set {
 	unsigned int id;
 	int nkv;
-	const struct napi_key *key[8];
-	unsigned long long val[8];
+	const struct napi_key *key[NAPI_MAX_KV_PAIRS];
+	unsigned long long val[NAPI_MAX_KV_PAIRS];
 };
 
 static void fill_napi_set(struct nl_msg *msg, void *arg)
@@ -262,7 +263,7 @@ static int apply(const char *dev, int argc, char **argv)
 	const char *queue = argv[0];
 	struct napi_set s = { 0 };
 	bool all, sysfs;
-	int ifindex, type, err;
+	int ifindex, type, err, nargs;
 
 	sysfs = find_key(queue) != NULL;
 	if (sysfs) {
@@ -286,7 +287,8 @@ static int apply(const char *dev, int argc, char **argv)
 		type = QUEUE_TX;
 	else
 		goto usage;
-	if ((argc - 1) % 2 || argc < 3 || (argc - 1) / 2 > 8)
+	nargs = argc - 1;
+	if (nargs < 2 || nargs % 2 || nargs / 2 > NAPI_MAX_KV_PAIRS)
 		goto usage;
 	for (int i = 1; i < argc; i += 2) {
 		s.key[s.nkv] = find_key(argv[i]);

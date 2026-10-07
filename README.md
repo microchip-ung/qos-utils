@@ -36,6 +36,9 @@ napi-cfg configures NAPI instances through the netdev generic netlink family
     $ napi-cfg eth0 'tx*' defer 2 gro 200000     # NAPIs of all TX queues
     $ napi-cfg 'lan*' threaded 1                 # device wide sysfs value
 
+For settings, the command-line form is `napi-cfg DEV [QUEUE] KEY VALUE...`.
+Omit `QUEUE` for a device-wide sysfs setting.
+
 KEY is `threaded` (0 or 1), `defer` (napi_defer_hard_irqs) or `gro`
 (gro_flush_timeout in ns). DEV is a device name, a shell pattern, or `conduit`
 for every DSA conduit. The configuration file has one setting per line in the
